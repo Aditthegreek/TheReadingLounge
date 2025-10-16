@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Gentle Corruptor: Reader's Lounge</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom CSS for the Friendly Brown Theme */
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@300;700&family=Playfair+Display:wght@700&display=swap');
+
+        body {
+            font-family: 'Merriweather', serif;
+            background-color: #fff8e1; /* Light cream/vanilla */
+            color: #4e342e; /* Dark chocolate */
+            min-height: 100vh;
+            transition: background-color 0.5s, color 0.5s; /* Smooth transition */
+        }
+
+        .lounge-card {
+            border: 1px solid #d7ccc8;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            background-color: #ffffff;
+            transition: background-color 0.5s, border-color 0.5s, box-shadow 0.5s;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            color: #6d4c41; /* Coffee brown */
+            transition: color 0.5s;
+        }
+        
+        /* Carousel Styles */
+        #storyCarousel {
+            overflow-x: scroll;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #storyCarousel::-webkit-scrollbar {
+            display: none;
+        }
+
+        .book-card {
+            min-width: 150px;
+            height: 200px;
+            background-color: #fbe9e7; /* Light terracotta/blush */
+            transition: all 0.2s;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border: 3px solid transparent;
+        }
+        .book-card:hover {
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            transform: translateY(-2px);
+        }
+        .book-card.selected {
+            border-color: #6d4c41; /* Coffee brown border when selected */
+            background-color: #e8d8d6;
+            transform: scale(1.03);
+        }
+
+        /* Button Style */
+        #corruptButton {
+            background-color: #bcaaa4; /* Muted tan/brown */
+            color: white;
+            transition: all 0.2s;
+        }
+        #corruptButton:hover {
+            background-color: #9f867f;
+            box-shadow: 0 4px 10px rgba(109, 76, 65, 0.2);
+        }
+        #corruptButton:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            color: #666;
+        }
+
+        /* Loading Pulse (The one hint of chaos) */
+        .pulse-chaos {
+            color: #d9534f;
+            animation: pulse-animation 1s infinite alternate;
+        }
+        @keyframes pulse-animation {
+            0% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* --- CHAOS MODE (Post-Click) --- */
+        .chaos-mode {
+            background-color: #1a0a2b; /* Dark purple/black blend */
+            color: #d8c4e3; /* Light purple text */
+        }
+        .chaos-mode h1 {
+            color: #e91e63; /* Pink/Magenta accent */
+        }
+        .chaos-mode .lounge-card,
+        .chaos-mode textarea {
+            background-color: #2b173e; /* Inner dark element */
+            border-color: #7b4397; /* Neon purple border */
+            box-shadow: 0 0 15px rgba(123, 67, 151, 0.4);
+            color: #d8c4e3;
+        }
+        .chaos-mode #corruptButton {
+            background-color: #7b4397;
+        }
+        .chaos-mode #corruptButton:hover {
+            background-color: #9c27b0;
+            box-shadow: 0 0 15px rgba(156, 39, 176, 0.6);
+        }
+        .chaos-mode .text-gray-500 {
+            color: #9c84ac; /* Light purple gray for muted text */
+        }
+
+    </style>
+</head>
+<body class="p-4 md:p-12 flex flex-col items-center">
+
+    <!-- Message Box for Feedback/Errors -->
+    <div id="messageBox" class="message-box w-full max-w-xs transition-opacity duration-300 opacity-0 hidden">
+        <div class="bg-red-500 text-white text-sm p-3 rounded-lg shadow-xl" role="alert">
+            <p id="messageText"></p>
+        </div>
+    </div>
+    
+    <!-- Main Application Container -->
+    <div class="w-full max-w-5xl">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-6xl font-bold mb-4">The Reader's Lounge</h1>
+            <p class="text-xl text-gray-500">A space for gentle, literary 'what ifs'.</p>
+        </header>
+        
+        <!-- Step 1: Story Selection Carousel -->
+        <div class="lounge-card p-6 md:p-8 mb-8 space-y-4">
+            <label class="block text-xl font-bold mb-4">
+                Step 1: Choose a Classic to Revisit
+            </label>
+            
+            <div id="storyCarousel" class="flex space-x-4 pb-4">
+                <!-- Book Cards will be injected here by JavaScript -->
+            </div>
+            <p id="selectionHint" class="text-center text-gray-500 text-sm italic">
+                (Scroll horizontally to see more options)
+            </p>
+        </div>
+
+        <!-- Step 2 & 3: Corruption Input and Button (Initially Hidden) -->
+        <div id="corruptionPrompt" class="lounge-card p-6 md:p-8 mb-8 space-y-6 hidden">
+            
+            <div id="selectedInfo" class="text-center text-lg font-semibold text-gray-800">
+                <!-- Selected book info goes here -->
+            </div>
+
+            <label for="wishInput" class="block text-xl font-bold mb-2">
+                Step 2: What gentle change would you suggest?
+            </label>
+            <textarea id="wishInput" rows="3" placeholder="Example: 'I wish Moby Dick was a friendly motorized scooter.' or 'I wish Mr. Darcy only communicated in dramatic opera lyrics.'" class="w-full"></textarea>
+            
+            <button id="corruptButton" class="w-full font-semibold py-3 px-4 rounded-lg shadow-lg text-2xl">
+                <span id="buttonEmoji">🙂</span> Submit response
+            </button>
+        </div>
+
+        <!-- Output Section (HIDDEN until Chaos Mode starts) -->
+        <div id="outputSectionContainer" class="lounge-card p-6 md:p-8 hidden">
+            <h2 class="text-2xl font-bold mb-4">The Rewritten Chapter</h2>
+            <div id="outputArea" class="min-h-40 p-5 bg-gray-50 border border-gray-300 rounded-lg text-lg whitespace-pre-wrap">
+                <p class="text-gray-500">The corrupted chapter will appear here once the 'Submit response' button is clicked!</p>
+            </div>
+            
+            <!-- NEW: Cancel Chaos Button -->
+            <button id="cancelChaosButton" class="w-full font-semibold py-3 px-4 rounded-lg shadow-lg mt-6 text-white bg-red-600 hover:bg-red-700 transition duration-150">
+                🛑 Cancel the Chaos
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA AND CONFIGURATION ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // API Key is intentionally empty; Canvas will inject credentials
+        const apiKey = ""; 
+        const MODEL_NAME = 'gemini-2.5-flash-preview-09-2025';
+        
+        // Emojis for the happy-to-chaos transition
+        const SMILE_EMOJI = '🙂';
+        const DEVIL_EMOJI = '😈';
+
+        // List of classic stories and their most serious scenes to focus the corruption.
+        const classicStories = [
+            { id: 1, title: "Moby Dick", scene: "Ahab's final, desperate confrontation with the white whale.", author: "Herman Melville", icon: "🐳" },
+            { id: 2, title: "Pride and Prejudice", scene: "Mr. Darcy's first, painful and awkward rejection by Elizabeth.", author: "Jane Austen", icon: "🎩" },
+            { id: 3, title: "The Raven", scene: "The speaker's descent into irreversible madness while repeatedly asking the bird 'Nevermore'.", author: "Edgar Allan Poe", icon: "🐦‍⬛" },
+            { id: 4, title: "The Great Gatsby", scene: "Gatsby's lonely and tragic death in the pool after his dream collapses.", author: "F. Scott Fitzgerald", icon: "🍹" },
+            { id: 5, title: "Romeo and Juliet", scene: "The tragic final scene in the tomb where both lovers take their own lives.", author: "William Shakespeare", icon: "🗡️" },
+            { id: 6, title: "The Odyssey", scene: "Odysseus's confrontation with the one-eyed Cyclops, Polyphemus.", author: "Homer", icon: "🌊" },
+            { id: 7, title: "1984", scene: "Winston Smith's psychological torture and submission in Room 101.", author: "George Orwell", icon: "👁️" },
+            { id: 8, title: "Alice in Wonderland", scene: "The mad, illogical trial where Alice challenges the Queen of Hearts.", author: "Lewis Carroll", icon: "🐇" },
+            { id: 9, title: "Wuthering Heights", scene: "Heathcliff's intense, obsessive final days and his death.", author: "Emily Brontë", icon: "🏚️" },
+            { id: 10, title: "To Kill a Mockingbird", scene: "The tense jury verdict in the Tom Robinson trial.", author: "Harper Lee", icon: "⚖️" },
+            { id: 11, title: "Frankenstein", scene: "The creature's demand for a companion and his threat against Victor.", author: "Mary Shelley", icon: "🧠" },
+            { id: 12, title: "Lord of the Flies", scene: "Piggy's fatal accident and the complete descent into savagery.", author: "William Golding", icon: "🏝️" },
+            { id: 13, title: "Jane Eyre", scene: "The revelation of Bertha Mason, Rochester's insane wife, in the attic.", author: "Charlotte Brontë", icon: "🔥" },
+            { id: 14, title: "Crime and Punishment", scene: "Raskolnikov's murder of the pawnbroker and his sister.", author: "Fyodor Dostoevsky", icon: "🩸" },
+            { id: 15, title: "Dracula", scene: "The final pursuit and confrontation to destroy Dracula.", author: "Bram Stoker", icon: "🦇" },
+            { id: 16, title: "The Picture of Dorian Gray", scene: "Dorian's decision to destroy the painting, leading to his own death.", author: "Oscar Wilde", icon: "🖼️" },
+            { id: 17, title: "A Christmas Carol", scene: "Scrooge watching his own miserable, lonely death.", author: "Charles Dickens", icon: "👻" },
+            { id: 18, title: "Don Quixote", scene: "The battle against the windmills that Quixote mistakes for giants.", author: "Miguel de Cervantes", icon: "💨" },
+            { id: 19, title: "Les Misérables", scene: "The climax of the student barricade at the Rue de la Chanvrerie.", author: "Victor Hugo", icon: "🇫🇷" },
+            { id: 20, title: "War and Peace", scene: "Prince Andrei's death after being wounded at the Battle of Borodino.", author: "Leo Tolstoy", icon: "⚔️" },
+        ];
+        
+        // State
+        let selectedStoryData = null;
+
+        // --- DOM ELEMENTS ---
+        const storyCarousel = document.getElementById('storyCarousel');
+        const corruptionPrompt = document.getElementById('corruptionPrompt');
+        const selectedInfo = document.getElementById('selectedInfo');
+        const wishInput = document.getElementById('wishInput');
+        const corruptButton = document.getElementById('corruptButton');
+        const buttonEmoji = document.getElementById('buttonEmoji');
+        const outputSectionContainer = document.getElementById('outputSectionContainer'); 
+        const cancelChaosButton = document.getElementById('cancelChaosButton'); // NEW ELEMENT
+        const outputArea = document.getElementById('outputArea');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+
+        // --- UTILITY: MESSAGE HANDLER ---
+        function showMessage(message, isError = true) {
+            messageText.textContent = message;
+            messageBox.classList.remove('opacity-0', 'hidden');
+            messageBox.classList.add('opacity-100');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-100');
+                messageBox.classList.add('opacity-0');
+                setTimeout(() => messageBox.classList.add('hidden'), 300); 
+            }, 5000);
+        }
+
+        // --- UTILITY: EXPONENTIAL BACKOFF FOR RETRIES ---
+        async function fetchWithRetry(apiUrl, payload, maxRetries = 5) {
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429 && attempt < maxRetries - 1) {
+                        const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                        console.warn(`Attempt ${attempt + 1}: Rate limit exceeded. Retrying in ${delay.toFixed(0)}ms...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue; 
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`API Request failed with status: ${response.status}`);
+                    }
+
+                    return await response.json();
+
+                } catch (error) {
+                    if (attempt === maxRetries - 1) {
+                        console.error("Fetch failed after all retries:", error);
+                        throw error;
+                    }
+                    const delay = Math.pow(2, attempt) * 1000;
+                    console.warn(`Attempt ${attempt + 1}: Error caught. Retrying in ${delay.toFixed(0)}ms...`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        // --- INITIALIZATION & UI LOGIC ---
+
+        function handleStorySelection(storyId) {
+            // Find the story data
+            const story = classicStories.find(s => s.id === storyId);
+            if (!story) return;
+
+            selectedStoryData = story;
+
+            // Update UI
+            const cards = document.querySelectorAll('.book-card');
+            cards.forEach(card => card.classList.remove('selected'));
+            document.getElementById(`card-${storyId}`).classList.add('selected');
+
+            selectedInfo.textContent = `You have entered the world of: ${story.title} by ${story.author}.`;
+            corruptionPrompt.classList.remove('hidden');
+            outputSectionContainer.classList.add('hidden');
+            
+            // Scroll to the next step
+            corruptionPrompt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function initializeCarousel() {
+            storyCarousel.innerHTML = ''; // Clear existing content
+            classicStories.forEach(story => {
+                const card = document.createElement('div');
+                card.id = `card-${story.id}`;
+                card.classList.add('book-card', 'p-4', 'rounded-lg', 'flex', 'flex-col', 'justify-between', 'items-center', 'text-center', 'flex-shrink-0');
+                card.innerHTML = `
+                    <div class="text-4xl mb-2">${story.icon}</div>
+                    <div class="font-bold text-sm leading-tight">${story.title}</div>
+                    <div class="text-xs text-gray-600">${story.author}</div>
+                `;
+                card.addEventListener('click', () => handleStorySelection(story.id));
+                storyCarousel.appendChild(card);
+            });
+        }
+        
+        // --- FUNCTION TO REVERT TO FRIENDLY MODE ---
+        function cancelChaos() {
+            // 1. Revert to friendly theme
+            document.body.classList.remove('chaos-mode');
+            
+            // 2. Hide output and cancel button
+            outputSectionContainer.classList.add('hidden');
+            
+            // 3. Reset corrupt button to initial state
+            corruptButton.disabled = false;
+            corruptButton.textContent = `${SMILE_EMOJI} Submit response`;
+            
+            // 4. Reset output content for next run
+            outputArea.innerHTML = `<p class="text-gray-500">The Reader's Lounge is peaceful once more. Select a book and submit a wish to begin corruption.</p>`;
+        }
+
+
+        // --- MAIN LOGIC: CALL GEMINI API ---
+        async function corruptStory() {
+            const userWish = wishInput.value.trim();
+
+            if (!selectedStoryData) {
+                return showMessage("Error: Please select a classic story first (Step 1).");
+            }
+            if (userWish.length < 15) {
+                return showMessage("Error: Your gentle suggestion needs to be a bit more detailed (min 15 characters).");
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+
+            // --- CHAOS TRANSITION START (Loading) ---
+            document.body.classList.add('chaos-mode');
+            outputSectionContainer.classList.remove('hidden'); // Reveal the output section
+            
+            // Update full button text for loading state
+            corruptButton.textContent = `😈 REWRITING...`; 
+            corruptButton.disabled = true;
+            corruptButton.classList.add('animate-pulse');
+
+            // The System Instruction enforces the substantial length and chaotic nature
+            const systemPrompt = "You are the 'Gentle Librarian,' an AI dedicated to reimagining classic literature based on reader suggestions. Your job is to select the single most serious, dramatic, or profound chapter/scene from the user's chosen classic story and rewrite it into a **substantially longer, single chapter of approximately 200-300 words**, making it hilariously absurd, and wildly illogical. The absurdity must be directly influenced by the reader's 'wish' (the seed for corruption). Maintain the main characters but completely subvert the dramatic tension with ridiculous elements. The final output must only be the rewritten chapter text, nothing else.";
+
+            const userQuery = `Classic Story: ${selectedStoryData.title} by ${selectedStoryData.author}. The key dramatic scene to rewrite is: ${selectedStoryData.scene}. The reader's 'wish' (the seed for absurdity) is: ${userWish}. Now, rewrite the specified key dramatic scene into one hilariously corrupted and absurd chapter based on this wish.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            outputArea.innerHTML = '<p class="pulse-chaos font-bold">Chaos Infiltration Protocol Initiated... Rewriting Serious Scene...</p>';
+            
+            try {
+                const result = await fetchWithRetry(apiUrl, payload);
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const corruptedText = candidate.content.parts[0].text;
+                    outputArea.textContent = corruptedText;
+
+                } else {
+                    const blockReason = candidate?.finishReason || "Unknown";
+                    let errorMsg = `[ERROR: PLOT BLOCKED] Content generation terminated. Reason: ${blockReason}.`;
+                    outputArea.textContent = errorMsg;
+                    showMessage("API Error: Generation failed, possibly due to safety settings.", true);
+                }
+
+            } catch (error) {
+                outputArea.textContent = `[CONNECTION FAILURE] Could not connect to the AI service. Details: ${error.message}`;
+                showMessage("A critical connection error occurred. Check the console for details.", true);
+            } finally {
+                // --- CHAOS REMAINS ACTIVE: Only reset the button state ---
+                corruptButton.disabled = false;
+                corruptButton.textContent = `😈 REWRITE AGAIN`; // Button stays in Chaos Mode for re-submission
+                corruptButton.classList.remove('animate-pulse');
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        window.onload = () => {
+            initializeCarousel();
+            // Attach the new listener
+            cancelChaosButton.addEventListener('click', cancelChaos);
+        };
+        
+        corruptButton.addEventListener('click', corruptStory);
+    </script>
+</body>
+</html>
